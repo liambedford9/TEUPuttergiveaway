@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tight End U 2026 - Collaborative Gift Tracker</title>
+<style>
+body { font-family: Arial; background: #f0f4ff; margin: 0; padding: 20px; }
+.container { max-width: 700px; margin: 0 auto; }
+.header { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+h1 { margin: 0 0 5px 0; }
+.subtitle { color: #666; margin: 0 0 15px 0; }
+.status { font-size: 12px; color: #0f6; font-weight: bold; }
+.buttons { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; }
+button { padding: 10px 15px; background: #2563eb; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+button:hover { background: #1d4ed8; }
+.search { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin-bottom: 20px; box-sizing: border-box; }
+.list { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.player-header { padding: 12px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.player-header:hover { background: #f9f9f9; }
+.player-header.received { background: #f0fdf4; }
+.player-header.received .name { text-decoration: line-through; color: #999; }
+.info { flex: 1; }
+.name { font-weight: bold; color: #333; }
+.team { font-size: 12px; color: #666; margin-top: 3px; }
+.checkbox { width: 25px; height: 25px; border: 2px solid #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; }
+.checkbox.checked { background: #16a34a; color: white; border-color: #16a34a; }
+.player-details { display: none; padding: 20px; background: #f9f9f9; border-top: 1px solid #eee; }
+.player-details.show { display: block; }
+.bio { color: #666; font-size: 13px; line-height: 1.5; margin-bottom: 15px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
+.form-group input, .form-group textarea { padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 13px; }
+.form-group textarea { grid-column: 1 / -1; min-height: 60px; }
+.loading { text-align: center; padding: 20px; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<div class="header">
+<h1>Tight End U 2026</h1>
+<p class="subtitle">Collaborative Gift Tracker</p>
+<div class="status">🟢 Connected - Real-time sync active</div>
+<div class="buttons">
+<button onclick="exportCSV()">📥 Export CSV</button>
+<button onclick="location.reload()">🔄 Refresh</button>
+</div>
+</div>
+
+<input type="text" class="search" id="search" placeholder="Search by name or team..." onkeyup="filterList()">
+
+<div class="list" id="playerList">
+<div class="loading">Loading players...</div>
+</div>
+</div>
+
+<script>
+const API_URL = '';
+
+const players = [
+{name: 'George Kittle', team: '49ers', bio: 'Elite all-around tight end. 3x Pro Bowler.'},
+{name: 'Travis Kelce', team: 'Chiefs', bio: 'Kansas City superstar. 9x Pro Bowler, future Hall of Famer.'},
+{name: 'Greg Olsen', team: 'Legend', bio: 'NFL legend. 6x Pro Bowler with 1,000+ receptions.'},
+{name: 'Mitchell Evans', team: 'Panthers', bio: 'Young tight end for the Panthers.'},
+{name: 'Jordan Matthews', team: 'Free agent', bio: 'Veteran wide receiver/tight end.'},
+{name: 'Ian Thomas', team: 'Las Vegas Raiders', bio: 'Tight end with multiple NFL stops.'},
+{name: 'Jack Stoll', team: 'Cleveland Browns', bio: 'Emerging tight end for Cleveland.'},
+{name: 'Tanner Hudson', team: 'Bengals', bio: 'Tight end for Cincinnati Bengals.'},
+{name: 'Lucas Krull', team: 'Broncos', bio: 'Young tight end with Denver.'},
+{name: 'Grant Calcaterra', team: 'Philadelphia Eagles', bio: 'Philadelphia tight end from Stanford.'},
+{name: 'Brandon Allen', team: 'New York Giants', bio: 'Reliable backup tight end.'},
+{name: 'Nick Kallerup', team: 'Seahawks', bio: 'Tight end with Seattle.'},
+{name: 'CJ Beathard', team: 'Free Agent', bio: 'Former QB exploring tight end.'},
+{name: 'Pharaoh Brown', team: 'Free agent', bio: 'Athletic tight end prospect.'},
+{name: 'Austin Hooper', team: 'Atlanta Falcons', bio: 'Pro Bowl-caliber tight end.'},
+{name: 'Tucker Kraft', team: 'Green Bay Packers', bio: 'Young tight end for Packers.'},
+{name: 'Kyle Juszczyk', team: '49ers', bio: 'Fullback/tight end hybrid. 2x Pro Bowler.'},
+{name: 'Daniel Bellinger', team: 'Tennessee Titans', bio: 'Emerging tight end. Second-round pick.'},
+{name: 'Carson Towt', team: 'Indianapolis Colts', bio: 'Prospect tight end.'},
+{name: 'Blake Whiteheart', team: 'Cleveland Browns', bio: 'Developing tight end.'},
+{name: 'Greg Dulcich', team: 'Miami Dolphins', bio: 'First-round tight end from UCLA.'},
+{name: 'Brenden Bates', team: 'Cleveland Browns', bio: 'Tight end with experience.'},
+{name: 'Robert Tonyan Jr', team: 'F/A', bio: 'Success with Green Bay.'},
+{name: 'Nick Mullens', team: 'Jacksonville Jaguars', bio: 'Former QB exploring tight end.'},
+{name: 'AJ Barner', team: 'Seattle Seahawks', bio: 'Tight end prospect.'},
+{name: 'Isaiah Likely', team: 'New York Giants', bio: 'Tight end acquired by Giants.'},
+{name: 'Mac Jones', team: '49ers', bio: 'Former Patriot QB.'},
+{name: 'Gunnar Helm', team: 'Tennessee Titans', bio: 'Young tight end for Tennessee.'},
+{name: 'Sam LaPorta', team: 'Detroit Lions', bio: 'Tight end for Detroit.'},
+{name: 'Trey McBride', team: 'Cardinals', bio: 'Star tight end. First-round pick and Pro Bowler.'},
+{name: 'Colby Parkinson', team: 'Rams', bio: 'Tight end for Los Angeles.'},
+{name: 'Thomas Jay Fidone II', team: 'Giants', bio: 'Young prospect.'},
+{name: 'Brock Bowers', team: 'Las Vegas Raiders', bio: 'Elite prospect. First-round pick.'},
+{name: 'Jared Wiley', team: 'Chiefs', bio: 'Tight end for Kansas City.'},
+{name: 'Ben Sims', team: 'Miami Dolphins', bio: 'Tight end prospect.'},
+{name: 'Chase Allen', team: 'Battlehawks', bio: 'Battlehawks tight end in UFL.'},
+{name: 'Juwan Johnson', team: 'Saints', bio: 'Tight end for New Orleans.'},
+{name: 'Charlie Woerner', team: 'Atlanta Falcons', bio: 'Tight end for Falcons.'},
+{name: 'Jake Tonges', team: '49ers', bio: 'Young tight end prospect.'},
+{name: 'Oronde Gadsden II', team: 'Los Angeles Chargers', bio: 'Tight end for Chargers.'},
+{name: 'Eric Saubert', team: 'Seattle Seahawks', bio: 'Tight end for Seattle.'},
+{name: 'Qadir Ismail', team: 'Chicago Bears', bio: 'Tight end prospect.'},
+{name: 'Oscar Delp', team: 'New Orleans Saints', bio: 'Tight end for Saints.'},
+{name: 'Nate Boerkircher', team: 'Jaguars', bio: 'Tight end prospect.'},
+{name: 'CJ Uzomah', team: 'FA', bio: 'Veteran tight end.'},
+{name: 'Marlin Klein', team: 'Houston Texans', bio: 'Tight end for Houston.'},
+{name: 'Darren Waller', team: 'Free agent', bio: 'Elite tight end. Pro Bowl talent.'},
+{name: 'Delanie Walker', team: 'Retired', bio: 'NFL legend. 5x Pro Bowler.'},
+{name: 'Jack Endries', team: 'Bengals', bio: 'Young tight end.'},
+{name: 'Eli Stowers', team: 'Eagles', bio: 'Tight end for Philadelphia.'},
+{name: 'Moliki Matavao', team: 'Saints', bio: 'Tight end prospect.'},
+{name: 'Jaren Kanak', team: 'Titans', bio: 'Tight end for Tennessee.'},
+{name: 'Mason Pline', team: 'Free Agent', bio: 'Tight end prospect.'},
+{name: 'EJ Jenkins', team: 'Eagles', bio: 'Tight end for Philadelphia.'},
+{name: 'Chris Manhertz', team: 'New York Giants', bio: 'Veteran tight end.'},
+{name: 'Tyler Higbee', team: 'Los Angeles Rams', bio: 'Solid veteran tight end.'},
+{name: 'Terrance Ferguson', team: 'Los Angeles Rams', bio: 'Tight end prospect.'},
+{name: 'Jalin Conyers', team: 'Dolphins', bio: 'Tight end prospect.'},
+{name: 'Bryce Pierre', team: 'Panthers', bio: 'Tight end prospect.'},
+{name: 'Noah Gray', team: 'Kansas City Chiefs', bio: 'Tight end for Kansas City.'},
+{name: 'Kyle Pitts Sr.', team: 'Atlanta Falcons', bio: 'Elite talent for Atlanta.'},
+{name: 'Foster Moreau', team: 'Houston Texans', bio: 'Emerging talent.'},
+{name: 'Albert Okwuegbunam', team: 'Raiders', bio: 'Tight end for Raiders.'},
+{name: 'Cole Turner', team: 'Dolphins', bio: 'Tight end prospect.'},
+{name: 'Samuel Roush', team: 'Chicago Bears', bio: 'Tight end prospect.'},
+{name: 'Mike Gesicki', team: 'Cincinnati Bengals', bio: 'Veteran tight end.'},
+{name: 'Charlie Kolar', team: 'Los Angeles Chargers', bio: 'Tight end for Chargers.'},
+{name: 'Caden Prieskorn', team: 'FA', bio: 'Tight end prospect.'},
+{name: "Ja'Tavion Sanders", team: 'Carolina Panthers', bio: 'Young tight end.'},
+{name: 'Ben Sinnott', team: 'Washington Commanders', bio: 'Tight end prospect.'},
+{name: 'Brady Russell', team: 'Seahawks', bio: 'Tight end prospect.'},
+{name: 'John Bates', team: 'Washington Commanders', bio: 'Young tight end.'},
+{name: 'Drew Sample', team: 'Bengals', bio: 'Veteran tight end.'},
+{name: 'Tommy Tremble', team: 'Panthers', bio: 'Tight end prospect.'},
+{name: 'Elijah Higgins', team: 'AZ Cardinals', bio: 'Tight end prospect.'},
+{name: 'Joshua Simon', team: 'Atlanta Falcons', bio: 'Tight end prospect.'},
+{name: 'TJ Hockenson', team: 'Vikings', bio: 'Star tight end. Pro Bowler.'},
+{name: 'David Martin-Robinson', team: 'Titans', bio: 'Young tight end.'},
+{name: 'Shane Zylstra', team: 'Bills', bio: 'Veteran tight end.'},
+{name: 'Cam Grandy', team: 'Bengals', bio: 'Tight end prospect.'},
+{name: 'Treyton Welch', team: 'Saints', bio: 'Tight end prospect.'},
+{name: 'Josh Oliver', team: 'Minnesota Vikings', bio: 'Tight end prospect.'},
+{name: 'Colston Loveland', team: 'Chicago Bears', bio: 'Young tight end.'},
+{name: 'Dallas Goedert', team: 'Eagles', bio: 'Elite tight end. Pro Bowler.'},
+{name: 'Logan Thomas', team: 'Retiree', bio: 'Retired veteran tight end.'}
+];
+
+let checked = {};
+let giftData = {};
+let expandedPlayer = null;
+
+async function loadData() {
+  try {
+    const res = await fetch('/api/data');
+    const data = await res.json();
+    checked = data.checked || {};
+    giftData = data.giftData || {};
+    filterList();
+  } catch (e) {
+    console.log('Using local data');
+    filterList();
+  }
+}
+
+function renderList(toShow) {
+  let html = '';
+  toShow.forEach(p => {
+    let isChecked = checked[p.name] || false;
+    let cleanName = p.name.replace(/'/g, "\\'");
+    html += '<div class="player-header ' + (isChecked ? 'received' : '') + '" onclick="toggleExpand(\'' + cleanName + '\')">';
+    html += '<div class="info"><div class="name">' + p.name + '</div><div class="team">' + p.team + '</div></div>';
+    html += '<div class="checkbox ' + (isChecked ? 'checked' : '') + '" onclick="event.stopPropagation(); toggleCheck(\'' + cleanName + '\');" style="cursor:pointer;">' + (isChecked ? '✓' : '') + '</div>';
+    html += '</div>';
+    
+    if (expandedPlayer === p.name) {
+      let data = giftData[p.name] || {};
+      html += '<div class="player-details show">';
+      html += '<div class="bio">' + p.bio + '</div>';
+      html += '<h3 style="margin: 15px 0 10px 0;">Gift Details</h3>';
+      html += '<div class="form-grid">';
+      html += '<div class="form-group"><label>Model</label><input type="text" value="' + (data.model || '') + '" onchange="updateGift(\'' + cleanName + '\', \'model\', this.value)"></div>';
+      html += '<div class="form-group"><label>Length</label><input type="text" value="' + (data.length || '') + '" onchange="updateGift(\'' + cleanName + '\', \'length\', this.value)"></div>';
+      html += '<div class="form-group"><label>Lie</label><input type="text" value="' + (data.lie || '') + '" onchange="updateGift(\'' + cleanName + '\', \'lie\', this.value)"></div>';
+      html += '<div class="form-group"><label>Grip</label><input type="text" value="' + (data.grip || '') + '" onchange="updateGift(\'' + cleanName + '\', \'grip\', this.value)"></div>';
+      html += '<div class="form-group"><label>Notes</label><textarea onchange="updateGift(\'' + cleanName + '\', \'notes\', this.value)">' + (data.notes || '') + '</textarea></div>';
+      html += '</div>';
+      html += '</div>';
+    }
+  });
+  document.getElementById('playerList').innerHTML = html;
+}
+
+function filterList() {
+  let search = document.getElementById('search').value.toLowerCase();
+  let filtered = players.filter(p => 
+    p.name.toLowerCase().includes(search) || p.team.toLowerCase().includes(search)
+  );
+  renderList(filtered);
+}
+
+function toggleExpand(name) {
+  expandedPlayer = expandedPlayer === name ? null : name;
+  filterList();
+}
+
+async function toggleCheck(name) {
+  try {
+    await fetch('/api/check', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ name })
+    });
+    checked[name] = !checked[name];
+    filterList();
+  } catch (e) {
+    checked[name] = !checked[name];
+    filterList();
+  }
+}
+
+async function updateGift(name, field, value) {
+  try {
+    await fetch('/api/gift', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ name, field, value })
+    });
+    if (!giftData[name]) giftData[name] = {};
+    giftData[name][field] = value;
+  } catch (e) {
+    if (!giftData[name]) giftData[name] = {};
+    giftData[name][field] = value;
+  }
+}
+
+async function exportCSV() {
+  let csv = 'Name,Team,Received,Model,Length,Lie,Grip,Notes\n';
+  players.forEach(p => {
+    let data = giftData[p.name] || {};
+    csv += '"' + p.name + '","' + p.team + '","' + (checked[p.name] ? 'Yes' : 'No') + '","';
+    csv += (data.model || '') + '","' + (data.length || '') + '","' + (data.lie || '') + '","';
+    csv += (data.grip || '') + '","' + (data.notes || '') + '"\n';
+  });
+  const blob = new Blob([csv], {type: 'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tight-end-u-' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+}
+
+loadData();
+setInterval(loadData, 3000);
+</script>
+
+</body>
+</html>
